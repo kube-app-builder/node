@@ -1,0 +1,196 @@
+/* The status page's table and badges (SPEC §8.5). Loaded after app.css, so it
+ * reads the panel's own `--dsw-*`-derived tokens rather than a second palette. */
+
+.status-page {
+  max-width: 68rem;
+  margin: 0 auto;
+  padding: 28px 20px 60px;
+}
+
+.status-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border-l1);
+}
+
+.status-head h1 { margin: 0 0 2px; font-size: 18px; font-weight: 600; }
+
+.status-sub { margin: 0; color: var(--label-tertiary); font-size: var(--content-secondary); }
+
+.status-sub code { font-family: var(--font-code); font-size: 12px; }
+
+.status-nav {
+  margin-left: auto;
+  display: flex;
+  gap: 12px;
+  font-size: var(--content-secondary);
+}
+
+.status-nav a {
+  color: var(--label-secondary);
+  text-decoration: none;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+}
+
+.status-nav a:hover { background: var(--bg-hover); color: var(--label-primary); }
+
+.status-summary {
+  border: 1px solid var(--border-l1);
+  border-radius: var(--radius-md);
+  background: var(--bg-sunken);
+  padding: 10px 14px;
+  margin-bottom: 16px;
+}
+
+.status-line {
+  margin: 0;
+  font-size: var(--content-secondary);
+  color: var(--label-secondary);
+  font-family: var(--font-code);
+}
+
+.status-counts { margin: 4px 0 0; font-size: 12px; color: var(--label-tertiary); }
+
+.status-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--content-secondary);
+  border: 1px solid var(--border-l2);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.status-table th,
+.status-table td {
+  text-align: left;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border-l1);
+  vertical-align: middle;
+}
+
+.status-table thead th {
+  background: var(--bg-sunken);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--label-tertiary);
+  font-weight: 600;
+}
+
+.status-table tbody tr:last-child td { border-bottom: 0; }
+
+.status-table tbody tr:hover { background: var(--bg-hover); }
+
+.status-table code,
+.status-agent {
+  font-family: var(--font-code);
+  font-size: 12px;
+}
+
+.status-empty { color: var(--label-caption); text-align: center; padding: 24px 12px; }
+
+/* A status is a dot AND a word (SPEC §8.5): a reader who cannot distinguish the
+   colours still reads "idle" or "working". */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--label-secondary);
+  white-space: nowrap;
+}
+
+.badge::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--state-idle);
+}
+
+.badge-idle::before { background: var(--state-idle); }
+.badge-starting::before { background: var(--state-warn); }
+.badge-working::before { background: var(--state-success); }
+.badge-unreachable::before { background: var(--state-error); }
+.badge-stopped::before { background: var(--label-caption); }
+
+.badge-working::before { animation: status-pulse 1.4s ease-in-out infinite; }
+.badge-working { color: var(--label-primary); font-weight: 600; }
+
+@keyframes status-pulse { 50% { opacity: 0.35; } }
+
+.task-cell {
+  max-width: 20rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-code);
+  font-size: 12px;
+  color: var(--label-secondary);
+}
+
+.error-cell {
+  max-width: 22rem;
+  color: var(--state-error);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+/* An absent value is not an error: the dash that stands for "none" is muted. */
+.agent-none { color: var(--label-caption); }
+
+.open-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border: 0.5px solid var(--border-l3);
+  border-radius: 999px;
+  color: var(--label-secondary);
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.open-link:hover { background: var(--bg-hover); color: var(--label-primary); }
+
+.status-foot {
+  margin-top: 18px;
+  color: var(--label-tertiary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.status-foot code { font-family: var(--font-code); font-size: 11px; }
+
+/* The status page is often opened from a narrow panel: stack the table's
+   columns rather than letting it scroll sideways. */
+@media (max-width: 720px) {
+  .status-page { padding: 18px 12px 40px; }
+  .status-head { flex-direction: column; gap: 8px; }
+  .status-nav { margin-left: 0; }
+  .status-table thead { display: none; }
+  .status-table,
+  .status-table tbody,
+  .status-table tr,
+  .status-table td { display: block; width: 100%; }
+  .status-table tr { border-bottom: 1px solid var(--border-l2); padding: 8px 0; }
+  .status-table td { border: 0; padding: 3px 12px; }
+  .status-table td::before {
+    content: attr(data-label);
+    display: inline-block;
+    width: 7.5rem;
+    color: var(--label-caption);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .badge-working::before { animation: none; }
+}

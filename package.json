@@ -1,0 +1,34 @@
+{
+  "name": "@kab/node",
+  "version": "2.1.0-phase7",
+  "private": true,
+  "type": "module",
+  "description": "Kube App Builder node image: one image for every pod. Each pod runs the gateway, the harness, the preview devserver, the harness bridge and a broker client, and talks to the other pods through the message broker instead of a manager.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "imports": {
+    "#proxy": "./packages/proxy/src/index.ts",
+    "#supervisor": "./packages/supervisor/src/index.ts",
+    "#agents-md": "./packages/agents-md/src/index.ts",
+    "#broker": "./src/broker/index.ts",
+    "#config": "./src/config.ts",
+    "#log": "./src/log.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test --test-concurrency=4 \"tests/**/*.test.ts\"",
+    "test:unit": "node --test \"tests/unit/**/*.test.ts\"",
+    "test:contract": "node --test \"tests/contract/**/*.test.ts\"",
+    "test:integration": "node --test \"tests/integration/**/*.test.ts\"",
+    "assets": "node scripts/assets.mjs",
+    "check": "npm run typecheck && npm run assets && npm test",
+    "start": "node src/bin/node.mjs",
+    "compat": "node src/bin/compat.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "22.10.2",
+    "typescript": "5.9.3"
+  }
+}

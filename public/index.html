@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{TITLE}} — Builder</title>
+  <meta name="x-kab-app" content="{{APP}}">
+  <meta name="x-kab-version" content="{{VERSION}}">
+  <link rel="stylesheet" href="/_builder/app.css">
+  <script src="/_builder/markdown.js" defer></script>
+  <script src="/_builder/model.js" defer></script>
+  <script src="/_builder/app.js" defer></script>
+</head>
+<body data-app="{{APP}}" data-version="{{VERSION}}">
+  <div class="panel" id="panel" data-workspace-dir="{{WORKSPACE_DIR}}">
+    <header class="panel-head">
+      <button type="button" class="icon-btn session-toggle" id="session-toggle" aria-controls="sessions"
+              aria-expanded="false" aria-label="Conversations">☰</button>
+      <nav class="panel-tabs" id="panel-tabs" role="tablist" aria-label="Panes">
+        <button type="button" class="ptab is-active" role="tab" aria-selected="true" data-pane="chat">Chat</button>
+        <button type="button" class="ptab" role="tab" aria-selected="false" data-pane="editor">Editor</button>
+        <button type="button" class="ptab" role="tab" aria-selected="false" data-pane="status">Status</button>
+      </nav>
+      <div class="panel-actions">
+        <button type="button" class="icon-btn" id="close-panel" title="Close the panel (Esc)"
+                aria-label="Close the builder panel">✕</button>
+      </div>
+    </header>
+
+    <div class="panel-body" id="panel-body" data-active-pane="chat">
+      <section class="pane pane-chat" id="pane-chat" data-region="chat" aria-label="Chat">
+        <div class="session-drawer" id="sessions" aria-label="Conversation history">
+          <div class="drawer-head">
+            <span>Conversations</span>
+            <button type="button" class="icon-btn" id="new-session" title="New conversation">＋</button>
+          </div>
+          <div class="drawer-list" id="history-list">
+            <p class="drawer-empty">No conversation yet. Each workspace keeps its own.</p>
+          </div>
+        </div>
+
+        <div class="chat-col">
+          <div class="scrollback" id="scrollback" role="log" aria-live="polite" aria-relevant="additions text">
+            <div class="hero" id="chat-empty">
+              <h1 class="hero-title">Into the unknown</h1>
+              <p class="hero-sub">Ask the project's agent to change something. Messages to
+                <code>auto</code> go to the least-recently-used idle agent, <code>all</code> goes to the
+                project through the broker, and a named agent keeps its own conversation.</p>
+            </div>
+          </div>
+
+          <form class="composer" id="composer" autocomplete="off">
+            <div class="composer-card">
+              <label class="visually-hidden" for="message">Message</label>
+              <textarea id="message" name="message" rows="1" placeholder="Message the project, or describe a change…"></textarea>
+              <div class="composer-row">
+                <label class="visually-hidden" for="workspace">Workspace</label>
+                <select id="workspace" name="workspace" class="workspace-select">
+          {{WORKSPACE_OPTIONS}}
+                </select>
+                <span class="composer-hint" id="composer-hint">Enter sends · Shift+Enter adds a line</span>
+                <button type="submit" id="send" class="send" aria-label="Send">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <section class="pane pane-editor" id="pane-editor" data-region="editor" aria-label="Editor">
+        <div class="pane-body" id="editor-body">
+          <div class="pane-empty" id="editor-empty">
+            <p>The editor starts on first use, on the selected workspace's primary clone.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="pane pane-status" id="pane-status" data-region="status" aria-label="Status">
+        <div class="pane-head">
+          <h2>Status</h2>
+          <span class="pane-note" id="status-note">polled every 10 s</span>
+        </div>
+        <div class="pane-body pane-scroll">
+          <div class="status-pane" id="status-pane">
+            <p class="pane-empty" id="status-empty">Loading the project status…</p>
+            <table class="status-table" id="status-table" hidden>
+              <caption class="visually-hidden">Every agent in the pool, with its status and current task</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Workspace</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Current task</th>
+                  <th scope="col">Last error</th>
+                </tr>
+              </thead>
+              <tbody id="status-agents"></tbody>
+            </table>
+            <p class="status-foot" id="status-foot"></p>
+          </div>
+        </div>
+      </section>
+    </div>
+    <span id="primary-repository" data-path="{{PRIMARY_REPO}}" hidden></span>
+  </div>
+</body>
+</html>

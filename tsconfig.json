@@ -1,0 +1,31 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023"],
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "verbatimModuleSyntax": true,
+    "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "forceConsistentCasingInFileNames": true,
+    "types": ["node"],
+    "baseUrl": ".",
+    "paths": {
+      "#proxy": ["./packages/proxy/src/index.ts"],
+      "#supervisor": ["./packages/supervisor/src/index.ts"],
+      "#agents-md": ["./packages/agents-md/src/index.ts"],
+      "#broker": ["./src/broker/index.ts"],
+      "#config": ["./src/config.ts"],
+      "#log": ["./src/log.ts"]
+    }
+  },
+  "include": ["src/**/*.ts", "packages/**/*.ts", "tests/**/*.ts"],
+  "exclude": ["node_modules"]
+}

@@ -1,0 +1,1078 @@
+/* The builder panel: the chat, the editor, and the status pane, in one document.
+ *
+ * The visual language is the harness's, not an invention next to it: the token
+ * names below are `--dsw-*`, the values are the ones `dsh web` publishes, and the
+ * geometry (a capped content column, a raised composer card, right-aligned user
+ * bubbles, hairline-stroked surfaces) is the harness's own. A reader who uses
+ * `dsh web` should not have to learn a second conversation UI here.
+ *
+ * Three constraints shape the file:
+ *
+ * 1. **No inline style and no inline script.** The gateway sends
+ *    `style-src 'self'; script-src 'self'`, so the panel ships as files and the
+ *    layout math is done in `app.js` through CSS custom properties.
+ * 2. **Both themes, from the system.** `prefers-color-scheme` picks the palette;
+ *    the values are the harness's light and dark alias tokens.
+ * 3. **Reduced motion is respected** at the bottom of the file, once.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* --- static palette (dsh-client-ui-theme: design-platform.css) --- */
+  --n-00: rgb(255, 255, 255);
+  --n-50: rgb(250, 250, 250);
+  --n-100: rgb(245, 245, 245);
+  --n-200: rgb(229, 229, 229);
+  --n-300: rgb(212, 212, 212);
+  --n-400: rgb(162, 164, 166);
+  --n-500: rgb(127, 130, 135);
+  --n-550: rgb(101, 103, 107);
+  --n-700: rgb(60, 60, 61);
+  --n-800: rgb(41, 41, 41);
+  --n-850: rgb(33, 33, 35);
+  --n-875: rgb(35, 35, 36);
+  --n-900: rgb(27, 27, 28);
+  --n-950: rgb(21, 21, 23);
+  --n-1000: rgb(15, 15, 15);
+  --nb-00: rgb(255, 255, 255);
+  --nb-50: rgb(249, 250, 251);
+  --nb-55: rgb(245, 247, 250);
+  --nb-60: rgb(245, 246, 247);
+  --nb-75: rgb(241, 243, 245);
+  --nb-90: rgb(237, 240, 244);
+  --nb-100: rgb(235, 238, 242);
+  --nb-200: rgb(225, 229, 238);
+  --nb-400: rgb(173, 178, 184);
+  --nb-600: rgb(129, 133, 140);
+  --nb-700: rgb(97, 102, 107);
+  --nb-800: rgb(53, 54, 56);
+  --nb-850: rgb(44, 44, 46);
+  --nb-875: rgb(35, 35, 36);
+  --nb-900: rgb(27, 27, 28);
+  --nb-950: rgb(21, 21, 23);
+  --nb-1000: rgb(15, 17, 21);
+  --ds-100: rgb(228, 237, 253);
+  --ds-200: rgb(211, 226, 255);
+  --ds-400: rgb(122, 170, 255);
+  --ds-500: rgb(65, 118, 230);
+  --ds-50: rgb(237, 243, 254);
+  --ds-900: rgb(40, 49, 66);
+  --blue-500: rgb(59, 130, 246);
+  --green-400: rgb(78, 209, 126);
+  --green-500: rgb(34, 197, 94);
+  --amber-400: rgb(247, 173, 49);
+  --amber-500: rgb(245, 158, 11);
+  --amber-600: rgb(221, 134, 41);
+  --red-400: rgb(242, 90, 90);
+  --red-600: rgb(236, 19, 19);
+
+  /* --- radius, type, motion (base.css) --- */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-panel: 28px;
+  --font-text: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-code: "SF Mono", "JetBrains Mono", "Fira Code", Consolas, "Liberation Mono",
+    Menlo, Courier, "PingFang SC", "Microsoft YaHei";
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --content-size: 14px;
+  --content-line: 24px;
+  --content-secondary: 13px;
+  --content-secondary-line: 18px;
+  --code-size: 12px;
+
+  /* --- alias tokens: light (design-platform.css) --- */
+  --bg-base: var(--nb-00);
+  --bg-layer-1: var(--nb-00);
+  --bg-layer-2: var(--nb-00);
+  --bg-layer-3: var(--nb-00);
+  --bg-sunken: var(--nb-60);
+  --bg-module: var(--nb-60);
+  --bg-overlay: var(--nb-90);
+  --bg-hover: rgba(38, 49, 72, 0.06);
+  --bg-hover-solid: var(--nb-75);
+  --bg-active: rgba(38, 49, 72, 0.1);
+  --bg-input: var(--nb-00);
+  --bg-code-block: var(--nb-50);
+  --bg-inline-code: var(--n-50);
+  --bg-selection: color-mix(in srgb, var(--blue-500) 40%, transparent);
+  --border-l1: rgba(0, 0, 0, 0.04);
+  --border-l2: rgba(0, 0, 0, 0.1);
+  --border-l3: rgba(0, 0, 0, 0.12);
+  --border-l4: rgba(0, 0, 0, 0.16);
+  --label-primary: var(--nb-1000);
+  --label-secondary: var(--nb-700);
+  --label-tertiary: var(--nb-600);
+  --label-caption: var(--nb-400);
+  --label-on-color: var(--nb-00);
+  --brand-primary: var(--nb-1000);
+  --accent: var(--ds-500);
+  --accent-tertiary: var(--ds-100);
+  --link: var(--ds-500);
+  --state-success: var(--green-500);
+  --state-warn: var(--amber-500);
+  --state-warn-label: var(--amber-600);
+  --state-error: var(--red-600);
+  --state-error-secondary: var(--red-400);
+  --state-idle: var(--n-300);
+  --user-bubble: var(--ds-50);
+  --user-bubble-shadow: 0 1px 2px rgba(15, 17, 21, 0.08), 0 2px 6px rgba(15, 17, 21, 0.05);
+  --focus-ring: var(--ds-500);
+  --shadow-lv1: 0 1px 2px rgba(15, 17, 21, 0.06), 0 2px 8px rgba(15, 17, 21, 0.05);
+  --shadow-lv2: 0 6px 24px rgba(15, 17, 21, 0.1), 0 2px 6px rgba(15, 17, 21, 0.06);
+  --shadow-elevation-stroke: 0 0 0 0.5px var(--border-l2);
+  --menu-backdrop: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-base: var(--nb-950);
+    --bg-layer-1: var(--nb-875);
+    --bg-layer-2: var(--nb-850);
+    --bg-layer-3: var(--nb-800);
+    --bg-sunken: var(--nb-900);
+    --bg-module: var(--nb-800);
+    --bg-overlay: var(--nb-700);
+    --bg-hover: rgba(255, 255, 255, 0.08);
+    --bg-hover-solid: var(--nb-800);
+    --bg-active: rgba(255, 255, 255, 0.12);
+    --bg-input: var(--nb-850);
+    --bg-code-block: var(--nb-900);
+    --bg-inline-code: var(--n-800);
+    --border-l1: rgba(255, 255, 255, 0.06);
+    --border-l2: rgba(255, 255, 255, 0.1);
+    --border-l3: rgba(255, 255, 255, 0.12);
+    --border-l4: rgba(255, 255, 255, 0.16);
+    --label-primary: var(--n-50);
+    --label-secondary: var(--nb-300);
+    --label-tertiary: var(--nb-400);
+    --label-caption: var(--n-500);
+    --brand-primary: var(--n-100);
+    --accent: var(--ds-400);
+    --accent-tertiary: rgb(52, 65, 91);
+    --link: var(--ds-400);
+    --state-success: var(--green-400);
+    --state-warn: var(--amber-400);
+    --state-warn-label: var(--amber-400);
+    --state-error: var(--red-400);
+    --state-idle: var(--n-550);
+    --user-bubble: var(--ds-900);
+    --user-bubble-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.25);
+    --focus-ring: var(--ds-400);
+    --shadow-lv1: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-lv2: 0 8px 28px rgba(0, 0, 0, 0.55);
+    --shadow-elevation-stroke: 0 0 0 0.5px var(--border-l2);
+  }
+}
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg-base);
+  color: var(--label-primary);
+  font: var(--content-size) / var(--content-line) var(--font-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+a { color: var(--link); }
+
+code,
+pre {
+  font-family: var(--font-code);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------------------------------------------------------------- the panel */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.panel-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 8px 0 10px;
+  border-bottom: 1px solid var(--border-l1);
+  background: var(--bg-base);
+}
+
+.icon-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  color: var(--label-tertiary);
+  font-size: 15px;
+  line-height: 1;
+  text-decoration: none;
+  transition: background 100ms ease, color 100ms ease;
+}
+
+.icon-btn:hover,
+.icon-btn:focus-visible {
+  background: var(--bg-hover);
+  color: var(--label-primary);
+  outline: none;
+}
+
+.session-toggle { display: none; }
+
+.panel-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.ptab {
+  padding: 4px 9px;
+  border-radius: var(--radius-sm);
+  color: var(--label-tertiary);
+  white-space: nowrap;
+  transition: background 100ms ease, color 100ms ease;
+}
+
+.ptab:hover { background: var(--bg-hover); color: var(--label-primary); }
+
+.ptab.is-active {
+  background: var(--bg-hover-solid);
+  color: var(--label-primary);
+  font-weight: 600;
+}
+
+.panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 2px;
+}
+
+/* One grid track at every width. The panel is a column inside the launcher's
+ * split, so it never has room for three panes side by side: one is shown, and
+ * the track must be a *row of the body's own height*, not the content's — a
+ * pane sized by its content leaves the composer floating mid-panel. */
+.panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.pane {
+  position: relative;
+  display: none;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.panel-body[data-active-pane="chat"] .pane-chat,
+.panel-body[data-active-pane="editor"] .pane-editor,
+.panel-body[data-active-pane="status"] .pane-status { display: flex; }
+
+/* ---------------------------------------------------------------- chat */
+
+.pane-chat {
+  flex-direction: row;
+  min-width: 0;
+}
+
+.chat-col {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+}
+
+.scrollback {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  padding: 24px 16px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.scrollback > * {
+  width: 100%;
+  max-width: 748px;
+  margin-inline: auto;
+  /* A flex child shrinks by default; the capped column must not, or a long turn
+     would drag every row narrower than the reader's width. */
+  flex: 0 0 auto;
+}
+
+/* The empty state, in the harness's welcome shape: a mark, a title, a line. */
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1;
+  min-height: 40vh;
+  text-align: center;
+  padding: 24px;
+}
+
+.hero-title {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.hero-sub {
+  margin: 0;
+  max-width: 34rem;
+  color: var(--label-tertiary);
+  font-size: var(--content-secondary);
+  line-height: var(--content-secondary-line);
+}
+
+.hero code,
+.pane-empty code,
+.drawer-empty code {
+  background: var(--bg-inline-code);
+  border-radius: var(--radius-xs);
+  padding: 0.02rem 0.28rem;
+  font-size: 0.92em;
+}
+
+/* ---- rows: the harness's shapes, not cards */
+
+.row { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+
+.row-user {
+  align-items: flex-end;
+  /* The bubble owns the eye; the meta line sits close enough to read as its
+     caption rather than as a second row. */
+  gap: 3px;
+}
+
+/* A bubble, not a rounded card. Three cues do the work, and all three are
+ * missing from a plain `border-radius: 16px` rectangle:
+ *
+ *  1. **The tail corner.** The one nearest the reader's edge of the screen is
+ *     tightened to 5 px, the way an outgoing message is drawn in every messenger
+ *     — the silhouette points at the speaker. The other three corners share the
+ *     harness's own 20 px `radius-xl`, so the small corner reads as a deliberate
+ *     tail rather than as a clipped box.
+ *  2. **Lift.** A soft two-layer shadow sets the bubble off the canvas. There is
+ *     no stroke: the previous hairline was what made the message look like a
+ *     bordered card, and the shadow carries the edge on its own in both themes.
+ *  3. **Air.** Padding and line-height are the harness's bubble values (22 px),
+ *     so three lines of text are a speech balloon and not a paragraph in a box.
+ *
+ * The fill stays in the harness's family — deepseek-50 in light, the deepseek-900
+ * slate in dark rather than a near-invisible neutral-bluish-850 — so a bubble
+ * still reads as the same blue surface the person typed into, one step raised.
+ */
+.user-bubble {
+  max-width: min(82%, 34rem);
+  padding: 9px 14px 10px;
+  border-radius: 20px 20px 5px 20px;
+  background: var(--user-bubble);
+  box-shadow: var(--user-bubble-shadow);
+  color: var(--label-primary);
+  font-size: var(--content-size);
+  line-height: 22px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.row-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 2px;
+  color: var(--label-caption);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.row-user .row-meta { justify-content: flex-end; }
+
+.row-assistant .md-body {
+  font-size: var(--content-size);
+  line-height: var(--content-line);
+  overflow-wrap: anywhere;
+}
+
+.row-assistant .md-body > *:first-child { margin-top: 0; }
+.row-assistant .md-body > *:last-child { margin-bottom: 0; }
+
+.md-heading {
+  margin: 22px 0 8px;
+  font-size: calc(var(--content-size) + 4px);
+  line-height: 1.35;
+  font-weight: 600;
+}
+
+.md-p { margin: 10px 0; }
+.md-list { margin: 8px 0; padding-left: 22px; }
+.md-list li { margin: 3px 0; }
+.md-list li::marker { color: var(--label-caption); }
+.md-task { list-style: none; margin-left: -20px; }
+.md-task input { margin: 0 6px 0 0; accent-color: var(--accent); }
+.md-quote {
+  margin: 12px 0;
+  padding: 2px 0 2px 14px;
+  border-left: 2px solid var(--border-l4);
+  color: var(--label-secondary);
+}
+.md-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0;
+  font-size: var(--content-secondary);
+  border: 0.5px solid var(--border-l2);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.md-table th,
+.md-table td {
+  padding: 6px 10px;
+  text-align: left;
+  border-bottom: 0.5px solid var(--border-l1);
+}
+.md-table th { background: var(--bg-sunken); font-weight: 600; }
+.md-table tr:last-child td { border-bottom: 0; }
+.md-heading + .md-p { margin-top: 6px; }
+.md-body hr { border: 0; border-top: 0.5px solid var(--border-l2); margin: 16px 0; }
+.md-body a { color: var(--link); text-underline-offset: 2px; }
+.md-body strong { font-weight: 600; }
+
+.md-code {
+  padding: 1px 5px;
+  border-radius: var(--radius-xs);
+  background: var(--bg-inline-code);
+  font-size: calc(var(--code-size) + 1px);
+}
+
+.md-codeblock {
+  margin: 12px 0;
+  border: 0.5px solid var(--border-l2);
+  border-radius: var(--radius-md);
+  background: var(--bg-code-block);
+  overflow: hidden;
+}
+
+.md-codebar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border-bottom: 0.5px solid var(--border-l1);
+  color: var(--label-caption);
+  font-size: 12px;
+}
+
+.md-lang { font-family: var(--font-code); text-transform: lowercase; }
+
+.md-copy {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  color: var(--label-tertiary);
+  font-size: 12px;
+  transition: background 100ms ease, color 100ms ease;
+}
+
+.md-copy:hover,
+.md-copy:focus-visible { background: var(--bg-hover); color: var(--label-primary); outline: none; }
+.md-copy.is-copied { color: var(--state-success); }
+
+.md-codeblock pre {
+  margin: 0;
+  padding: 10px 12px;
+  overflow: auto;
+  font-size: var(--code-size);
+  line-height: 18px;
+}
+
+.md-codeblock code { background: transparent; padding: 0; }
+.md-unclosed { padding: 0 12px 8px; color: var(--state-warn-label); font-size: 12px; }
+
+/* ---- tool calls: one collapsed line, the way the harness folds a process */
+
+.row-tool {
+  border-radius: var(--radius-sm);
+}
+
+details.row-tool > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  padding: 2px 4px;
+  border-radius: var(--radius-sm);
+  color: var(--label-tertiary);
+  list-style: none;
+  transition: background 100ms ease, color 100ms ease;
+}
+
+details.row-tool > summary::-webkit-details-marker { display: none; }
+
+details.row-tool > summary::before {
+  content: "›";
+  flex: none;
+  width: 12px;
+  color: var(--label-caption);
+  transition: transform 120ms ease;
+}
+
+details.row-tool[open] > summary::before { transform: rotate(90deg); }
+
+details.row-tool > summary:hover { background: var(--bg-hover); color: var(--label-secondary); }
+
+.tool-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--content-secondary);
+}
+
+.tool-hint { margin-left: auto; color: var(--label-caption); font-size: 12px; }
+
+.tool-output {
+  margin: 6px 0 2px;
+  padding: 10px 12px;
+  max-height: 22rem;
+  overflow: auto;
+  border-radius: var(--radius-md);
+  border: 0.5px solid var(--border-l1);
+  background: var(--bg-code-block);
+  color: var(--label-secondary);
+  font-family: var(--font-code);
+  font-size: var(--code-size);
+  line-height: 17px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 4;
+}
+
+/* The model's thinking: a disclosure, closed by default, above the answer it
+ * produced. It is deliberately quieter than an answer — a reader scanning the
+ * conversation reads the replies, and opens the deliberation when they want to
+ * see how one was reached. */
+.row-reasoning { border-radius: var(--radius-sm); }
+
+details.row-reasoning > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  padding: 2px 4px;
+  border-radius: var(--radius-sm);
+  color: var(--label-tertiary);
+  list-style: none;
+  transition: background 100ms ease, color 100ms ease;
+}
+
+details.row-reasoning > summary::-webkit-details-marker { display: none; }
+
+details.row-reasoning > summary::before {
+  content: "›";
+  flex: none;
+  width: 12px;
+  color: var(--label-caption);
+  transition: transform 120ms ease;
+}
+
+details.row-reasoning[open] > summary::before { transform: rotate(90deg); }
+
+details.row-reasoning > summary:hover { background: var(--bg-hover); color: var(--label-secondary); }
+
+.reasoning-label {
+  flex: none;
+  font-size: var(--content-secondary);
+  font-style: italic;
+}
+
+.reasoning-hint {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--label-caption);
+  font-size: 12px;
+}
+
+.reasoning-text {
+  margin: 6px 0 2px;
+  padding: 10px 12px;
+  max-height: 22rem;
+  overflow: auto;
+  border-radius: var(--radius-md);
+  border-left: 2px solid var(--border-l1);
+  background: var(--bg-code-block);
+  color: var(--label-secondary);
+  font-size: var(--content-secondary);
+  line-height: 19px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* A status line is chrome, not a message: one quiet caption with a dot. */
+.row-status {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  color: var(--label-caption);
+  font-size: 12px;
+  line-height: 18px;
+  padding: 1px 2px;
+}
+
+.row-status .dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.row-status[data-kind="working"] .dot { background: var(--state-success); animation: kab-pulse 1.4s ease-in-out infinite; }
+.row-status[data-kind="queued"] .dot { background: var(--state-warn); }
+.row-status[data-kind="done"] .dot { background: var(--state-success); }
+.row-status[data-kind="error"] .dot { background: var(--state-error); }
+
+@keyframes kab-pulse { 50% { opacity: 0.3; } }
+
+.row-error .error-line {
+  display: flex;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  border: 0.5px solid color-mix(in srgb, var(--state-error) 40%, transparent);
+  background: color-mix(in srgb, var(--state-error) 8%, transparent);
+  color: var(--state-error);
+  font-size: var(--content-secondary);
+  line-height: var(--content-secondary-line);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* A delivered user message that the manager has not echoed yet: the local echo
+ * looks like the bubble it will become, dimmed while it is in flight. */
+.row-user[data-pending="true"] .user-bubble { opacity: 0.72; }
+
+/* ---------------------------------------------------------------- composer */
+
+.composer {
+  flex: none;
+  padding: 0 16px 14px;
+  background: linear-gradient(to bottom, transparent, var(--bg-base) 40%);
+}
+
+.composer-card {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 10px 12px 8px;
+  border-radius: var(--radius-panel);
+  background: var(--bg-input);
+  box-shadow: var(--shadow-elevation-stroke), var(--shadow-lv2);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.composer-card:focus-within {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--focus-ring) 55%, transparent), var(--shadow-lv2);
+}
+
+#message {
+  width: 100%;
+  min-height: 24px;
+  max-height: 336px;
+  padding: 2px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--label-primary);
+  font-size: var(--content-size);
+  line-height: var(--content-line);
+  resize: none;
+  outline: none;
+  overflow-y: auto;
+}
+
+#message::placeholder { color: var(--label-caption); }
+
+.composer-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.workspace-select {
+  max-width: 11rem;
+  padding: 4px 24px 4px 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--label-secondary);
+  font-size: var(--content-secondary);
+  appearance: none;
+  cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 13px) calc(50% + 1px), calc(100% - 9px) calc(50% + 1px);
+  background-size: 4px 4px, 4px 4px;
+  background-repeat: no-repeat;
+}
+
+.workspace-select:hover { background-color: var(--bg-hover); }
+.workspace-select:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+
+.composer-hint {
+  margin-left: auto;
+  color: var(--label-caption);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.send {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--label-on-color);
+  transition: background 120ms ease, opacity 120ms ease;
+}
+
+.send svg { width: 16px; height: 16px; }
+.send:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 86%, var(--label-primary)); }
+.send:disabled { opacity: 0.45; cursor: progress; }
+.send:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+/* ---------------------------------------------------------------- sessions drawer */
+
+.session-drawer {
+  flex: none;
+  width: 232px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--border-l1);
+  background: var(--bg-sunken);
+  min-height: 0;
+}
+
+.drawer-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 8px 8px 12px;
+  color: var(--label-tertiary);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.drawer-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.drawer-group { display: flex; flex-direction: column; gap: 1px; }
+
+/* The history's group heading names the agent, not the addressed workspace:
+ * `auto` is the router, and a heading called "auto" is not a conversation. */
+.drawer-agent {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  color: var(--label-tertiary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.drawer-agent .count { margin-left: auto; color: var(--label-caption); font-weight: 400; }
+
+.drawer-task {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  width: 100%;
+  padding: 4px 6px;
+  border-radius: var(--radius-sm);
+  color: var(--label-secondary);
+  text-align: left;
+  font-size: 13px;
+  line-height: 18px;
+  transition: background 100ms ease, color 100ms ease;
+}
+
+.drawer-task:hover,
+.drawer-task:focus-visible,
+.drawer-task.is-active { background: var(--bg-hover-solid); color: var(--label-primary); outline: none; }
+
+.drawer-task .label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.task-state {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--state-idle);
+}
+
+.task-state[data-state="running"] { background: var(--state-success); }
+.task-state[data-state="queued"] { background: var(--state-warn); }
+.task-state[data-state="failed"] { background: var(--state-error); }
+.task-state[data-state="done"] { background: var(--accent); }
+
+.drawer-empty {
+  margin: 0;
+  padding: 8px 6px;
+  color: var(--label-caption);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+/* ---------------------------------------------------------------- editor + status */
+
+.pane-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 38px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border-l1);
+}
+
+.pane-head h2 { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; color: var(--label-tertiary); }
+
+.pane-note {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--label-caption);
+  font-size: 12px;
+  font-family: var(--font-code);
+}
+
+.pill {
+  margin-left: auto;
+  padding: 3px 10px;
+  border: 0.5px solid var(--border-l3);
+  border-radius: 999px;
+  color: var(--label-secondary);
+  font-size: 12px;
+  transition: background 100ms ease;
+}
+
+.pill:hover { background: var(--bg-hover); }
+
+.pane-body { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+
+.frame {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+  background: var(--nb-00);
+}
+
+.pane-scroll { overflow-y: auto; scrollbar-gutter: stable; }
+
+.status-pane {
+  padding: 12px 16px 28px;
+  color: var(--label-secondary);
+  font-size: var(--content-secondary);
+  line-height: var(--content-secondary-line);
+}
+
+.status-pane .status-foot {
+  margin: 12px 0 0;
+  color: var(--label-caption);
+  font-size: 12px;
+}
+
+.status-pane .status-table {
+  width: 100%;
+  margin-top: 10px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.status-pane .status-table th {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border-l1);
+  color: var(--label-tertiary);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.status-pane .status-table td {
+  padding: 8px;
+  border-bottom: 1px solid var(--border-l1);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.status-pane .agent-name { color: var(--label-primary); font-weight: 600; white-space: nowrap; }
+
+.status-pane .agent-none { color: var(--label-caption); }
+
+.status-pane .badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--bg-hover-solid);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.status-pane .badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--state-idle);
+}
+
+.status-pane .badge-working { color: var(--label-primary); }
+.status-pane .badge-working::before { background: var(--state-success); }
+.status-pane .badge-starting::before { background: var(--state-warn); }
+.status-pane .badge-unreachable::before { background: var(--state-error); }
+.status-pane .badge-stopped::before { background: var(--state-idle); }
+
+.pane-empty {
+  padding: 28px 20px;
+  color: var(--label-tertiary);
+  font-size: var(--content-secondary);
+  line-height: var(--content-secondary-line);
+  max-width: 34rem;
+}
+
+.pane-empty .empty-title { color: var(--label-primary); font-weight: 600; }
+
+/* ---------------------------------------------------------------- compact */
+
+@media (max-width: 760px) {
+  .session-toggle { display: inline-flex; }
+  .session-drawer {
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 6;
+    width: min(17rem, 82%);
+    transform: translateX(-101%);
+    transition: transform 160ms var(--ease-in-out);
+    box-shadow: var(--shadow-lv2);
+  }
+  .pane-chat[data-drawer="open"] .session-drawer { transform: translateX(0); }
+  .composer-hint { display: none; }
+  .panel-tabs { margin-left: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---------------------------------------------------------------- generated pages */
+
+/* The 502/503/403 documents the proxies generate link this sheet too, so a
+   failure looks like the product rather than like a 1995 error document. */
+.proxy-page {
+  max-width: 38rem;
+  margin: 0 auto;
+  padding: 40px 20px 60px;
+}
+
+.proxy-page h1 { margin: 0 0 12px; font-size: 18px; }
+.proxy-page p { margin: 10px 0; color: var(--label-secondary); }
+.proxy-page code {
+  background: var(--bg-inline-code);
+  border-radius: var(--radius-xs);
+  padding: 0.05rem 0.3rem;
+  font-size: 0.92em;
+  overflow-wrap: anywhere;
+}
+.proxy-page .refused { color: var(--state-error); }
+.proxy-page .proxy-note { border-left: 2px solid var(--border-l3); padding-left: 12px; }

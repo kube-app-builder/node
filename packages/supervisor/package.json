@@ -1,0 +1,14 @@
+{
+  "name": "@kab/supervisor",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Process supervision: port probing, bounded log rings, readiness/health probes, backoff restarts, crash-loop caps.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./ports": "./src/ports.ts",
+    "./ring": "./src/ring.ts",
+    "./backoff": "./src/backoff.ts"
+  },
+  "license": "MIT"
+}

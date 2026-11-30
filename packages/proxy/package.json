@@ -1,0 +1,12 @@
+{
+  "name": "@kab/proxy",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Preview proxy header hygiene: allow-listed request headers, replaced x-forwarded-*, response corrections, absolute-location rewriting.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./headers": "./src/headers.ts"
+  },
+  "license": "MIT"
+}

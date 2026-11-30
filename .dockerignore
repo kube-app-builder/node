@@ -1,0 +1,10 @@
+node_modules
+tests
+data
+tmp
+.git
+*.log
+Dockerfile
+.dockerignore
+Makefile
+README.md

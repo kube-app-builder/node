@@ -1,0 +1,87 @@
+# CI for the node image (SPEC §3.3, §7.5, §14.3).
+#
+# One image runs every pod, so this check owns the whole shipped surface: the
+# broker client, the hub's routing, the transcript store, the gateway, the
+# bridge, the harness driver seam, and the image contract. The broker-backed
+# tests need a real JetStream server; the workflow installs the same pinned
+# `nats-server` the chart deploys, so a test that passes here is one the
+# release can reproduce. The image build is a dry run — it never pushes;
+# publishing is `make push` against the project registry.
+
+name: node
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: node-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: typecheck, tests, and no-kube-client
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.3'
+
+      # The same broker version the chart's `broker.image.tag` pins. A test run
+      # against a different server proves a different product.
+      - name: install nats-server
+        run: |
+          version=2.10.24
+          curl -fsSLo /tmp/nats-server.tgz \
+            "https://github.com/nats-io/nats-server/releases/download/v${version}/nats-server-v${version}-linux-amd64.tar.gz"
+          tar -xzf /tmp/nats-server.tgz -C /tmp
+          sudo install -m 0755 "/tmp/nats-server-v${version}-linux-amd64/nats-server" /usr/local/bin/nats-server
+          nats-server --version
+
+      # `.npmrc` sets `include=dev`, so a production `NODE_ENV` in the runner's
+      # shell cannot strip `typescript` out from under `npm run typecheck`.
+      - name: install
+        run: env -u NODE_ENV npm ci --no-audit --no-fund
+
+      - name: check
+        run: env -u NODE_ENV npm run check
+
+      # SPEC §10.2: no pod holds Kubernetes rights, so no source may grow a
+      # client. This repeats the suite's own assertion as its own step, so a
+      # failure names the boundary rather than hiding in a test number.
+      - name: no Kubernetes client anywhere
+        run: |
+          ! grep -rn --include='*.ts' --include='*.mjs' --include='*.json' \
+            -E "@kubernetes/client-node|k8sClient|KUBERNETES_SERVICE_HOST" . \
+            --exclude-dir=node_modules
+
+  image:
+    name: image build (dry run, no push)
+    runs-on: ubuntu-24.04
+    needs: check
+    steps:
+      - uses: actions/checkout@v4
+
+      # The image is the expensive one (Ubuntu unminimize, mise, code-server);
+      # the dry run is what proves the pinned tarball and its checksum still
+      # resolve. It never pushes.
+      - uses: docker/setup-buildx-action@v3
+
+      - name: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: false
+          load: false
+          cache-from: type=gha,scope=node
+          cache-to: type=gha,mode=max,scope=node
+          labels: |
+            org.opencontainers.image.source=https://github.com/kube-app-builder/node
+            org.opencontainers.image.revision=${{ github.sha }}

@@ -1,0 +1,11 @@
+{
+  "name": "@kab/agents-md",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Managed AGENTS.md block for Kube App Builder v2 workspaces: idempotent, byte-preserving insertion; shared-code version 1.0.0.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "license": "MIT"
+}
